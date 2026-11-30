@@ -15,7 +15,6 @@ export default defineRailway(() => {
       dockerfilePath: "Dockerfile",
     },
     deploy: {
-      requiredMountPath: "/data",
       restartPolicyType: "ON_FAILURE",
       restartPolicyMaxRetries: 5,
     },
