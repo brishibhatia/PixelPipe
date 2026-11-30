@@ -2,6 +2,15 @@
 
 Pixelpipe is an image processing API and developer dashboard. Register a workspace, create an API key, and submit background jobs to resize, crop, compress, convert, adjust quality, or generate thumbnails. The dashboard tracks job progress, results, request volume, and credit transactions.
 
+## Live deployment
+
+- [Developer dashboard](https://pixelpipe-production.up.railway.app)
+- [API health](https://pixelpipe-production.up.railway.app/api/health)
+- [Swagger UI](https://pixelpipe-production.up.railway.app/api/docs)
+- [OpenAPI JSON](https://pixelpipe-production.up.railway.app/api/openapi.json)
+
+The API base URL is `https://pixelpipe-production.up.railway.app/api`.
+
 ## Run locally
 
 You need Node.js 24 LTS (24.15 or newer) and npm. The application creates a SQLite database and file storage under `data/` on first run. The minimum Node.js version includes a SQLite fix for the WAL-reset race. [Node.js 24.15.0 release notes](https://nodejs.org/en/blog/release/v24.15.0) · [SQLite WAL-reset details](https://www.sqlite.org/wal.html#the_wal_reset_bug)
@@ -61,10 +70,11 @@ docker run --rm -p 127.0.0.1:3001:3001 -v pixelpipe-data:/data pixelpipe
 
 ### Railway
 
-1. Create a service from the [GitHub repository](https://github.com/brishibhatia/PixelPipe) and select the `main` branch.
-2. Attach a persistent volume at `/data`. Set `RAILWAY_RUN_UID=0` in the service variables so the application can write to Railway's root-owned volume. The [Railway configuration](railway.toml) declares a single replica, requires the volume mount, and checks `/api/health`. [Railway volume permissions](https://docs.railway.com/volumes#permissions) · [Railway configuration](https://docs.railway.com/config-as-code)
-3. Generate a public domain. Use the service's `PORT` for routing. The Docker image defaults to port 3001 when the platform supplies no port. If the service uses exactly one trusted reverse proxy, set `TRUST_PROXY=1` for client-IP-based authentication limits.
-4. Check `https://YOUR-DOMAIN/api/health` for `{"status":"ok"}`. Open `https://YOUR-DOMAIN/` and run the demo above. Submit both URLs for evaluation.
+1. Run `npm ci` to install the configuration SDK. Sign in to the Railway CLI and link the repository checkout to your project and production environment. [Railway CLI](https://docs.railway.com/cli)
+2. Run `railway config plan`, review the changes, then run `railway config apply`. The [Railway infrastructure definition](.railway/railway.ts) declares one Docker service, one persistent volume mounted at `/data`, and the `/api/health` readiness check. [Railway Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)
+3. Set the service variables with `railway variable set --service pixelpipe --skip-deploys RAILWAY_RUN_UID=0 PORT=3001 ALLOW_DEMO=true`. The UID setting gives the service write access to Railway's root-owned volume. [Railway volume permissions](https://docs.railway.com/volumes#permissions)
+4. Run `railway up --service pixelpipe --environment production`. Generate the service domain with `railway domain --service pixelpipe --environment production --port 3001` if it does not already exist.
+5. Open the public dashboard and verify the demo. Check `/api/health` for `{"status":"ok"}` and open `/api/docs` for Swagger UI.
 
 ## Verification and references
 
