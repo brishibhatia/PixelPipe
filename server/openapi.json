@@ -1,0 +1,2235 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pixelpipe API",
+    "version": "1.0.0",
+    "description": "Upload an image, queue a transformation, and retrieve the result. Start with `/api/auth/demo` or sign in to obtain a bearer session. Use that session to generate an `X-API-Key` credential for transformation requests.\n\nFor live updates, open `/live` on the same host using WebSocket. Send `{ \"token\": \"<session-token>\" }` within five seconds. The server sends `ready` and `job:update` messages for the owning workspace. On reconnect, refresh the job snapshot using `GET /api/jobs`. If both credential headers are supplied on a route accepting either, `X-API-Key` takes precedence."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "The origin serving this OpenAPI document."
+    }
+  ],
+  "tags": [
+    {
+      "name": "Service",
+      "description": "Public configuration, health, and documentation."
+    },
+    {
+      "name": "Authentication",
+      "description": "Create and manage bearer sessions."
+    },
+    {
+      "name": "API keys",
+      "description": "Manage credentials for programmatic access."
+    },
+    {
+      "name": "Images",
+      "description": "Upload an input image."
+    },
+    {
+      "name": "Jobs",
+      "description": "Queue a transformation and retrieve the result."
+    },
+    {
+      "name": "Usage",
+      "description": "Inspect workspace requests and credits."
+    },
+    {
+      "name": "Administration",
+      "description": "Monitor platform activity with an administrator session."
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Service"
+        ],
+        "operationId": "getHealth",
+        "summary": "Check API health",
+        "responses": {
+          "200": {
+            "description": "The API and database respond.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/config": {
+      "get": {
+        "tags": [
+          "Service"
+        ],
+        "operationId": "getConfiguration",
+        "summary": "Get public configuration",
+        "responses": {
+          "200": {
+            "description": "Demo availability, current transformation costs, and the per-key limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Configuration"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/docs": {
+      "get": {
+        "tags": [
+          "Service"
+        ],
+        "operationId": "getSwaggerUi",
+        "summary": "Open the interactive reference",
+        "responses": {
+          "200": {
+            "description": "Swagger UI HTML document.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": [
+          "Service"
+        ],
+        "operationId": "getOpenApi",
+        "summary": "Download the OpenAPI specification",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI 3.1 document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "register",
+        "summary": "Register a developer account",
+        "description": "Creates an account with starting credits and returns a new session token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registration"
+              },
+              "examples": {
+                "account": {
+                  "value": {
+                    "name": "Developer",
+                    "email": "developer@example.com",
+                    "password": "example-password"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "description": "The email is already registered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyAuthAttempts"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseBusy"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "login",
+        "summary": "Sign in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyAuthAttempts"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseBusy"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/auth/demo": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "startDemo",
+        "summary": "Start a demo workspace",
+        "description": "Creates an isolated workspace and returns its session token when demo mode is enabled.",
+        "responses": {
+          "201": {
+            "description": "Demo workspace created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Demo mode is disabled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyAuthAttempts"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseBusy"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "getAccount",
+        "summary": "Get the signed-in account",
+        "security": [
+          {
+            "SessionToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "user"
+                  ],
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "logout",
+        "summary": "Sign out",
+        "description": "Revokes the current session and closes its WebSocket connections.",
+        "security": [
+          {
+            "SessionToken": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session invalidated."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseBusy"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/keys": {
+      "get": {
+        "tags": [
+          "API keys"
+        ],
+        "operationId": "listKeys",
+        "summary": "List workspace API keys",
+        "security": [
+          {
+            "SessionToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Masked key records and the current rate window.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "keys",
+                    "limit",
+                    "resetAt"
+                  ],
+                  "properties": {
+                    "keys": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ApiKeyRecord"
+                      }
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "resetAt": {
+                      "$ref": "#/components/schemas/UnixMilliseconds"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/keys/generate": {
+      "post": {
+        "tags": [
+          "API keys"
+        ],
+        "operationId": "generateKey",
+        "summary": "Generate an API key",
+        "description": "Copy the raw token from this response. Subsequent key lists only return the mask.",
+        "security": [
+          {
+            "SessionToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "example": "Image integration"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new key, including its full secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewApiKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseBusy"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/keys/{id}": {
+      "delete": {
+        "tags": [
+          "API keys"
+        ],
+        "operationId": "revokeKey",
+        "summary": "Revoke an API key",
+        "security": [
+          {
+            "SessionToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Key ID from the key list.",
+            "schema": {
+              "$ref": "#/components/schemas/Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The owned key is revoked."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseBusy"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/images/upload": {
+      "post": {
+        "tags": [
+          "Images"
+        ],
+        "operationId": "uploadImage",
+        "summary": "Upload an image",
+        "description": "Attach one still PNG, JPEG, or WebP image, up to 10 MB and 25 megapixels. The returned dimensions account for EXIF orientation.",
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "image": {
+                  "contentType": "image/png, image/jpeg, image/webp"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored image metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "The upload exceeds the 10 MB limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The file is corrupt, exceeds the pixel limit, or uses an unsupported format or animation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseBusy"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/transform": {
+      "post": {
+        "tags": [
+          "Jobs"
+        ],
+        "operationId": "queueTransformation",
+        "summary": "Queue an image transformation",
+        "description": "The API reserves the operation cost when the job is queued and charges it after completion. It releases the reservation when processing fails. Without an Idempotency-Key header, the uploaded image ID and normalized options determine the replay key.",
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Reuse the same key and arguments to recover a prior submission. Reuse with different arguments returns HTTP 409.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_.:-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ResizeRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ThumbnailRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CropRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ConvertRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CompressRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/QualityRequest"
+                  }
+                ]
+              },
+              "examples": {
+                "resize": {
+                  "summary": "Resize to 800 × 500",
+                  "value": {
+                    "imageId": "123e4567-e89b-42d3-a456-426614174000",
+                    "operation": "resize",
+                    "width": 800,
+                    "height": 500
+                  }
+                },
+                "thumbnail": {
+                  "summary": "Generate a thumbnail",
+                  "value": {
+                    "imageId": "123e4567-e89b-42d3-a456-426614174000",
+                    "operation": "thumbnail",
+                    "width": 320,
+                    "height": 220
+                  }
+                },
+                "crop": {
+                  "summary": "Crop a rectangle",
+                  "value": {
+                    "imageId": "123e4567-e89b-42d3-a456-426614174000",
+                    "operation": "crop",
+                    "left": 0,
+                    "top": 0,
+                    "width": 400,
+                    "height": 300
+                  }
+                },
+                "convert": {
+                  "summary": "Convert to WebP",
+                  "value": {
+                    "imageId": "123e4567-e89b-42d3-a456-426614174000",
+                    "operation": "convert",
+                    "format": "webp"
+                  }
+                },
+                "compress": {
+                  "summary": "Compress with quality 70",
+                  "value": {
+                    "imageId": "123e4567-e89b-42d3-a456-426614174000",
+                    "operation": "compress",
+                    "quality": 70
+                  }
+                },
+                "quality": {
+                  "summary": "Adjust encoding quality",
+                  "value": {
+                    "imageId": "123e4567-e89b-42d3-a456-426614174000",
+                    "operation": "quality",
+                    "quality": 85
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An existing job was returned with replayed set to true.",
+            "headers": {
+              "Location": {
+                "description": "Relative URL for the job status.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Submission"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The new job was accepted into the queue.",
+            "headers": {
+              "Location": {
+                "description": "Relative URL for the job status.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Submission"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "description": "The workspace has insufficient available credits.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "description": "The request exceeds the JSON body size limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The API key reached its transformation limit for this UTC minute.",
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/Retry-After"
+              },
+              "X-RateLimit-Limit": {
+                "$ref": "#/components/headers/X-RateLimit-Limit"
+              },
+              "X-RateLimit-Remaining": {
+                "$ref": "#/components/headers/X-RateLimit-Remaining"
+              },
+              "X-RateLimit-Reset": {
+                "$ref": "#/components/headers/X-RateLimit-Reset"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseBusy"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "tags": [
+          "Jobs"
+        ],
+        "operationId": "listJobs",
+        "summary": "List workspace jobs",
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 100 jobs with active jobs first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "jobs"
+                  ],
+                  "properties": {
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Job"
+                      },
+                      "maxItems": 100
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/jobs/{jobId}": {
+      "get": {
+        "tags": [
+          "Jobs"
+        ],
+        "operationId": "getJob",
+        "summary": "Get job status",
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JobId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The current job revision, status, progress, and result metadata if completed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/jobs/{jobId}/result": {
+      "get": {
+        "tags": [
+          "Jobs"
+        ],
+        "operationId": "downloadResult",
+        "summary": "Get the processed image",
+        "security": [
+          {
+            "SessionToken": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JobId"
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "description": "Set to 1 for an attachment filename.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The encoded PNG, JPEG, or WebP image.",
+            "headers": {
+              "Content-Disposition": {
+                "description": "Attachment and filename when download=1.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "The job has no completed result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/usage": {
+      "get": {
+        "tags": [
+          "Usage"
+        ],
+        "operationId": "getUsage",
+        "summary": "Get usage and credits",
+        "security": [
+          {
+            "SessionToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Workspace totals and daily request counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/usage/history": {
+      "get": {
+        "tags": [
+          "Usage"
+        ],
+        "operationId": "getUsageHistory",
+        "summary": "Get request and transaction history",
+        "security": [
+          {
+            "SessionToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest 100 requests and 100 credit transactions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/admin": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "operationId": "getAdminOverview",
+        "summary": "Get platform activity",
+        "description": "Requires an account with the admin role.",
+        "security": [
+          {
+            "SessionToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Platform totals and recent users, jobs, and API requests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The session does not belong to an administrator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "SessionToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Use the opaque token returned by registration, login, or demo creation."
+      },
+      "ApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "Use the full token returned when a key is generated."
+      }
+    },
+    "parameters": {
+      "JobId": {
+        "name": "jobId",
+        "in": "path",
+        "required": true,
+        "description": "The job ID returned by the transformation request.",
+        "schema": {
+          "$ref": "#/components/schemas/Uuid"
+        }
+      }
+    },
+    "headers": {
+      "Retry-After": {
+        "description": "Seconds to wait before retrying.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "X-RateLimit-Limit": {
+        "description": "Maximum transformation submissions per key in each UTC minute.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "X-RateLimit-Remaining": {
+        "description": "Remaining submissions in the current minute.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "X-RateLimit-Reset": {
+        "description": "Unix time in seconds when the current rate window resets.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "The API could not complete the request.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "The request body, options, or parameters are invalid.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "A valid credential is required. A revoked API key is treated as invalid.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "The resource could not be found in the current workspace or is unavailable.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "The request conflicts with the current resource state.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "TooManyAuthAttempts": {
+        "description": "The authentication rate limit for this client IP was exceeded.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "DatabaseBusy": {
+        "description": "The database write lock could not be acquired. Retry after the indicated interval.",
+        "headers": {
+          "Retry-After": {
+            "$ref": "#/components/headers/Retry-After"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "Uuid": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "UnixMilliseconds": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Unix time in milliseconds."
+      },
+      "Configuration": {
+        "type": "object",
+        "required": [
+          "demoEnabled",
+          "costs",
+          "rateLimit"
+        ],
+        "properties": {
+          "demoEnabled": {
+            "type": "boolean"
+          },
+          "costs": {
+            "type": "object",
+            "required": [
+              "resize",
+              "thumbnail",
+              "crop",
+              "convert",
+              "compress",
+              "quality"
+            ],
+            "properties": {
+              "resize": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "thumbnail": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "crop": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "convert": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "compress": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "quality": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "rateLimit": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "demo"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "developer",
+              "admin"
+            ]
+          },
+          "demo": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Credentials": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        }
+      },
+      "Registration": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        }
+      },
+      "SessionResponse": {
+        "type": "object",
+        "required": [
+          "token",
+          "user"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Opaque bearer session token."
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      },
+      "ApiKeyRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "masked",
+          "createdAt",
+          "revokedAt",
+          "lastUsedAt",
+          "used",
+          "requests"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "masked": {
+            "type": "string"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UnixMilliseconds"
+          },
+          "revokedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnixMilliseconds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastUsedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnixMilliseconds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "requests": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "NewApiKey": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "masked",
+          "createdAt",
+          "token"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "masked": {
+            "type": "string"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UnixMilliseconds"
+          },
+          "token": {
+            "type": "string",
+            "description": "Full secret returned when the key is generated."
+          }
+        }
+      },
+      "ImageFormat": {
+        "type": "string",
+        "enum": [
+          "png",
+          "jpeg",
+          "webp"
+        ]
+      },
+      "Image": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "format",
+          "width",
+          "height",
+          "bytes"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ImageFormat"
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "TransformDimension": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
+      },
+      "QualityPercentage": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "default": 75
+      },
+      "ResizeRequest": {
+        "type": "object",
+        "required": [
+          "imageId",
+          "operation",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "imageId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "operation": {
+            "type": "string",
+            "const": "resize"
+          },
+          "width": {
+            "$ref": "#/components/schemas/TransformDimension"
+          },
+          "height": {
+            "$ref": "#/components/schemas/TransformDimension"
+          }
+        },
+        "description": "Resizes to the exact dimensions."
+      },
+      "ThumbnailRequest": {
+        "type": "object",
+        "required": [
+          "imageId",
+          "operation",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "imageId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "operation": {
+            "type": "string",
+            "const": "thumbnail"
+          },
+          "width": {
+            "$ref": "#/components/schemas/TransformDimension"
+          },
+          "height": {
+            "$ref": "#/components/schemas/TransformDimension"
+          }
+        },
+        "description": "Uses aspect-ratio-preserving cover with a center crop."
+      },
+      "CropRequest": {
+        "type": "object",
+        "required": [
+          "imageId",
+          "operation",
+          "left",
+          "top",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "imageId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "operation": {
+            "type": "string",
+            "const": "crop"
+          },
+          "left": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "top": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "width": {
+            "$ref": "#/components/schemas/TransformDimension"
+          },
+          "height": {
+            "$ref": "#/components/schemas/TransformDimension"
+          }
+        },
+        "description": "The rectangle must fit inside the displayed image after orientation."
+      },
+      "ConvertRequest": {
+        "type": "object",
+        "required": [
+          "imageId",
+          "operation",
+          "format"
+        ],
+        "properties": {
+          "imageId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "operation": {
+            "type": "string",
+            "const": "convert"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ImageFormat"
+          }
+        },
+        "description": "Encodes the image in the requested format."
+      },
+      "CompressRequest": {
+        "type": "object",
+        "required": [
+          "imageId",
+          "operation"
+        ],
+        "properties": {
+          "imageId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "operation": {
+            "type": "string",
+            "const": "compress"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/QualityPercentage"
+          }
+        },
+        "description": "Re-encodes the image in its current format at the requested quality."
+      },
+      "QualityRequest": {
+        "type": "object",
+        "required": [
+          "imageId",
+          "operation"
+        ],
+        "properties": {
+          "imageId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "operation": {
+            "type": "string",
+            "const": "quality"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/QualityPercentage"
+          }
+        },
+        "description": "Adjusts the output encoding quality in the current format."
+      },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "QUEUED",
+          "PROCESSING",
+          "COMPLETED",
+          "FAILED"
+        ]
+      },
+      "Progress": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Processing milestone from 0 to 100. A retried attempt can restart from an earlier milestone."
+      },
+      "Job": {
+        "type": "object",
+        "required": [
+          "id",
+          "imageId",
+          "name",
+          "operation",
+          "format",
+          "status",
+          "progress",
+          "cost",
+          "attempts",
+          "revision",
+          "error",
+          "createdAt",
+          "updatedAt",
+          "result"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "imageId": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "resize",
+              "thumbnail",
+              "crop",
+              "convert",
+              "compress",
+              "quality"
+            ]
+          },
+          "format": {
+            "$ref": "#/components/schemas/ImageFormat"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress"
+          },
+          "cost": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/UnixMilliseconds"
+          },
+          "updatedAt": {
+            "$ref": "#/components/schemas/UnixMilliseconds"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Result"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "JobResponse": {
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          }
+        }
+      },
+      "Result": {
+        "type": "object",
+        "required": [
+          "width",
+          "height",
+          "bytes",
+          "url"
+        ],
+        "properties": {
+          "width": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        }
+      },
+      "Submission": {
+        "type": "object",
+        "required": [
+          "job",
+          "replayed"
+        ],
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Usage": {
+        "type": "object",
+        "required": [
+          "totalRequests",
+          "rejectedRequests",
+          "completed",
+          "failed",
+          "consumed",
+          "balance",
+          "reserved",
+          "available",
+          "failedRequests",
+          "days"
+        ],
+        "properties": {
+          "totalRequests": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejectedRequests": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "consumed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reserved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Balance minus reserved credits."
+          },
+          "failedRequests": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "date",
+                "requests"
+              ],
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "requests": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "maxItems": 30,
+            "minItems": 30
+          }
+        }
+      },
+      "UsageHistory": {
+        "type": "object",
+        "required": [
+          "requests",
+          "transactions"
+        ],
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "status",
+                "code",
+                "createdAt",
+                "jobId",
+                "keyLabel"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "status": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 599
+                },
+                "code": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "$ref": "#/components/schemas/UnixMilliseconds"
+                },
+                "jobId": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "keyLabel": {
+                  "type": "string"
+                }
+              }
+            },
+            "maxItems": 100
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "jobId",
+                "kind",
+                "amount",
+                "balanceAfter",
+                "createdAt"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "jobId": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "GRANT",
+                    "HOLD",
+                    "CHARGE",
+                    "RELEASE"
+                  ]
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "balanceAfter": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "createdAt": {
+                  "$ref": "#/components/schemas/UnixMilliseconds"
+                }
+              }
+            },
+            "maxItems": 100
+          }
+        }
+      },
+      "AdminOverview": {
+        "type": "object",
+        "required": [
+          "totals",
+          "users",
+          "jobs",
+          "requests"
+        ],
+        "properties": {
+          "totals": {
+            "type": "object",
+            "required": [
+              "users",
+              "requests",
+              "completed",
+              "consumed",
+              "activeKeys",
+              "failed"
+            ],
+            "properties": {
+              "users": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "requests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "consumed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "activeKeys": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "email",
+                "role",
+                "demo",
+                "available",
+                "createdAt"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/components/schemas/Uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string",
+                  "format": "email"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "developer",
+                    "admin"
+                  ]
+                },
+                "demo": {
+                  "type": "integer",
+                  "enum": [
+                    0,
+                    1
+                  ]
+                },
+                "available": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "createdAt": {
+                  "$ref": "#/components/schemas/UnixMilliseconds"
+                }
+              }
+            },
+            "maxItems": 100
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "status",
+                "progress",
+                "cost",
+                "createdAt",
+                "email",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/components/schemas/Uuid"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/JobStatus"
+                },
+                "progress": {
+                  "$ref": "#/components/schemas/Progress"
+                },
+                "cost": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "createdAt": {
+                  "$ref": "#/components/schemas/UnixMilliseconds"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            },
+            "maxItems": 100
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "status",
+                "code",
+                "createdAt",
+                "email",
+                "label"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "status": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 599
+                },
+                "code": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "$ref": "#/components/schemas/UnixMilliseconds"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              }
+            },
+            "maxItems": 100
+          }
+        }
+      }
+    }
+  }
+}

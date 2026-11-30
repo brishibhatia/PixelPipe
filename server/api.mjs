@@ -3,10 +3,12 @@ import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { open, rm } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import multer from 'multer';
 import sharp from 'sharp';
+import swaggerUiDist from 'swagger-ui-dist';
 import { WebSocket, WebSocketServer } from 'ws';
 import { host, port, demoEnabled, maxBytes, maxPixels, rateLimit, resultsDir, uploadsDir } from './config.mjs';
 import { db, isDatabaseLocked } from './db.mjs';
@@ -65,6 +67,12 @@ function limitAuth(req, _res, next) {
 
 app.get('/api/health', (_req, res) => { db.prepare('SELECT 1').get(); res.json({ status: 'ok' }); });
 app.get('/api/config', (_req, res) => res.json({ demoEnabled, costs, rateLimit }));
+const apiDocs = fileURLToPath(new URL('./api-docs', import.meta.url));
+app.get('/api/openapi.json', (_req, res) => res.sendFile(fileURLToPath(new URL('./openapi.json', import.meta.url))));
+app.get('/api/docs', (_req, res) => res.sendFile('index.html', { root: apiDocs }));
+app.get('/api/docs/init.js', (_req, res) => res.sendFile('init.js', { root: apiDocs }));
+app.use('/api/docs/assets', express.static(swaggerUiDist.getAbsoluteFSPath(), { index: false, redirect: false }));
+
 app.post('/api/auth/register', limitAuth, async (req, res) => {
   res.status(201).json(session(await createUser(credentials(req.body, true))));
 });

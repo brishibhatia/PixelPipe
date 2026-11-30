@@ -145,6 +145,9 @@ export function Docs({ navigate, costMap }) {
     <section className="panel docs-panel"><PanelTitle title="Quick start" description="Set PIXELPIPE_KEY to an active key, then upload and transform an image." />
       <pre>{code}</pre><p>Read the job with <code>GET /api/jobs/:jobId</code>. After it completes, download its image with <code>GET /api/jobs/:jobId/result?download=1</code>. Send the same API key header for both calls.</p>
     </section>
+    <section className="panel"><PanelTitle title="OpenAPI reference" description="View request and response schemas or send test requests from Swagger UI.">
+      <a className="button secondary" href="/api/docs">Open Swagger UI</a>
+    </PanelTitle></section>
     <section className="panel"><PanelTitle title="Operations and credits" description="The API reserves credits when you queue a job and charges them when the job completes." />
       <DataTable columns={['Operation', 'Value', 'Parameters', 'Credits']} rows={Object.entries(operations).map(([id, label]) =>
         [id, label, <code>{id}</code>, { resize: 'width, height', crop: 'left, top, width, height', thumbnail: 'width, height',

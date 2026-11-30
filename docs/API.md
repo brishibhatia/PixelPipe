@@ -2,12 +2,16 @@
 
 The default development origin is `http://127.0.0.1:3001`. Use HTTPS for a public deployment. JSON requests use `Content-Type: application/json`. Endpoints that require a session accept `Authorization: Bearer <session-token>`. Image endpoints labeled **Key** accept `X-API-Key: <key>`.
 
+Open `/api/docs` for Swagger UI or import `/api/openapi.json` into an API client. In Swagger UI, copy the `token` returned by registration, login, or demo creation into **SessionToken** under **Authorize**. Generate a key with that session, then enter the returned secret under **ApiKey** to call `POST /api/transform`. [OpenAPI specification](../server/openapi.json)
+
 ## Endpoints
 
 | Method and path | Authentication | Behavior |
 |---|---|---|
 | `GET /api/health` | Public | API and database health |
 | `GET /api/config` | Public | Demo status, operation costs, and rate limit |
+| `GET /api/docs` | Public | Interactive Swagger UI |
+| `GET /api/openapi.json` | Public | Machine-readable OpenAPI specification |
 | `POST /api/auth/register` | Public | `{name,email,password}` returns `{token,user}`, HTTP 201 |
 | `POST /api/auth/login` | Public | `{email,password}` returns `{token,user}` |
 | `POST /api/auth/demo` | Public if enabled | Opens an isolated demo workspace, HTTP 201 |

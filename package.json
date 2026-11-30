@@ -4,6 +4,9 @@
   "private": true,
   "description": "Developer console and asynchronous image processing API.",
   "type": "module",
+  "scarfSettings": {
+    "enabled": false
+  },
   "engines": {
     "node": ">=24.15.0 <25"
   },
@@ -24,6 +27,7 @@
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "sharp": "^0.35.6",
+    "swagger-ui-dist": "^5.36.0",
     "ws": "^8.21.0"
   },
   "devDependencies": {

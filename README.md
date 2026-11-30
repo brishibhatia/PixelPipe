@@ -13,6 +13,8 @@ npm run dev
 
 Open [the dashboard](http://127.0.0.1:5173). Vite proxies HTTP and WebSocket traffic to the API on [port 3001](http://127.0.0.1:3001/api/health). Copy [.env.example](.env.example) to `.env` to change defaults. For a production-style local run, use `npm run build` followed by `npm start` and open [port 3001](http://127.0.0.1:3001).
 
+Open [Swagger UI](http://127.0.0.1:3001/api/docs) to try requests. The [OpenAPI JSON](http://127.0.0.1:3001/api/openapi.json) is available for import into API tools. Both routes use the same paths on a deployed instance.
+
 ## Demo script
 
 1. Choose **Try demo** for an isolated demo workspace, or **Create an account** from the sign-in dialog. Each workspace starts with 100 credits by default. The signed-out overview displays labeled example data.
@@ -70,6 +72,7 @@ docker run --rm -p 127.0.0.1:3001:3001 -v pixelpipe-data:/data pixelpipe
 - `npm run test:smoke` launches an isolated API and worker. It decodes seven downloaded results, verifies API authentication and charging, exercises WebSocket reconnect, and holds a real SQLite write lock through the API busy timeout. It kills an actual worker before settlement and checks that a resumed stale worker cannot change the winning file or charge again.
 - [Project explanation](PROJECT_EXPLANATION.md)
 - [API reference](docs/API.md)
+- [OpenAPI specification](server/openapi.json)
 - [Database schema](server/schema.sql) and [data model](docs/DATABASE.md)
 - [Environment variables](.env.example)
 

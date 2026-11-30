@@ -71,6 +71,20 @@ try {
     const response = await fetch(base + '/api/health').catch(() => null);
     return response?.ok;
   });
+  const spec = await call('/api/openapi.json', 200);
+  assert.equal(spec.openapi, '3.1.0');
+  assert.deepEqual(spec.paths['/api/transform'].post.security, [{ ApiKey: [] }]);
+  assert.equal(spec.components.securitySchemes.ApiKey.name, 'X-API-Key');
+  assert.equal(spec.components.securitySchemes.SessionToken.scheme, 'bearer');
+  const docsPage = await fetch(base + '/api/docs');
+  assert.equal(docsPage.status, 200);
+  assert.match(await docsPage.text(), /id="swagger-ui"/);
+  for (const asset of ['/api/docs/assets/swagger-ui.css', '/api/docs/assets/swagger-ui-bundle.js', '/api/docs/init.js']) {
+    const response = await fetch(base + asset);
+    assert.equal(response.status, 200, `Swagger UI asset ${asset} is available`);
+    await response.arrayBuffer();
+  }
+  console.info('PASS OpenAPI specification and self-hosted Swagger UI');
   const register = email => call('/api/auth/register', 201, { method: 'POST', input: { name: 'Evaluator', email, password: 'pixelpipe-test-123' } });
   const { token } = await register('smoke@example.com');
   const outsider = await register('outsider@example.com');
