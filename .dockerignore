@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!index.html
+!vite.config.mjs
+!public
+!public/**
+!web
+!web/**
+!server
+!server/**
+!scripts
+!scripts/run.mjs
