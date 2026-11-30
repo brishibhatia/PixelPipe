@@ -18,5 +18,4 @@ COPY package.json ./
 RUN mkdir /data && chown node:node /data
 USER node
 EXPOSE 3001
-VOLUME ["/data"]
 CMD ["node", "scripts/run.mjs"]
